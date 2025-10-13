@@ -1,169 +1,25 @@
 import cv2
-import numpy as np
-import os
-import matplotlib.pyplot as plt
-# 读取图像
-def deal_image(img_path): 
-    img = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE) 
-    print(img.shape)
-    print(img.dtype)
-    print(img.size)
-    print(type(img))
-    cv2.imshow('image', img)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
-    cv2.imwrite("output.jpg", img)  # 保存图片
+import easyocr
+
+# 初始化 OCR 识别器
+# en 表示识别英文，你也可以添加中文: ['ch_sim', 'en']
+reader = easyocr.Reader(['en'])
+
+# 加载图像
+image_path = "1.png"
+img = cv2.imread(image_path)
+
+# 使用 EasyOCR 进行识别
+# allowlist=['0123456789'] 限制只识别数字
+results = reader.readtext(img, allowlist='0123456789')
+
+# 处理结果
+extracted_numbers = ""
+for (bbox, text, prob) in results:
+    # text 是识别出的文本
+    # prob 是置信度
+    if prob > 0.75:
+        print(f"识别结果: {text}, 置信度: {prob:.2f}")
+        extracted_numbers += text
 
 
-# 读取视频
-def deal_video(video_path):
-    vc=cv2.VideoCapture(video_path)
-    if vc.isOpened():
-        rval,frame=vc.read()
-    else:
-        rval=False
-    while rval:
-        ret,frame=vc.read()
-        if not ret:
-            break  
-        gray=cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY)
-        cv2.imshow("capture",gray)
-        if cv2.waitKey(10) & 0xFF == ord('q'):
-                break
-    vc.release()
-    cv2.destroyAllWindows()
-
-
-# 裁剪图像
-def ROI(img_path):
-    img=cv2.imread(img_path)
-    cat=img[300:800,0:800]
-    cv2.imshow("cat",cat)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
-
-# 图像扩充
-def expand_border(img_path):
-    topsize=50
-    bottomsize=50
-    leftsize=50
-    rightsize=50
-    img=cv2.imread(img_path)
-    img1=cv2.copyMakeBorder(img,topsize,bottomsize,leftsize,rightsize,cv2.BORDER_REPLICATE)
-    img2=cv2.copyMakeBorder(img,topsize,bottomsize,leftsize,rightsize,cv2.BORDER_REFLECT)
-    img3=cv2.copyMakeBorder(img,topsize,bottomsize,leftsize,rightsize,cv2.BORDER_REFLECT_101)
-    img4=cv2.copyMakeBorder(img,topsize,bottomsize,leftsize,rightsize,cv2.BORDER_WRAP)
-    result = np.hstack((img1, img2, img3, img4))
-    cv2.imshow("Result", result)
-    cv2.imwrite("expandedcombined.jpg", result)  # 保存结果
-
-
-
-#阈值处理
-def process_img(img_path):
-    img_gray=cv2.imread(img_path,cv2.IMREAD_GRAYSCALE)
-    ret,thresh1 = cv2.threshold(img_gray,127,255,cv2.THRESH_BINARY)
-    ret,thresh2 = cv2.threshold(img_gray,127,255,cv2.THRESH_BINARY_INV)
-    ret,thresh3 = cv2.threshold(img_gray,127,255,cv2.THRESH_TRUNC)
-    ret,thresh4 = cv2.threshold(img_gray,127,255,cv2.THRESH_TOZERO)
-    ret,thresh5 = cv2.threshold(img_gray,127,255,cv2.THRESH_TOZERO_INV)
-    titles = ['Original Image','BINARY','BINARY_INV','TRUNC','TOZERO','TOZERO_INV']
-    images = [img_gray, thresh1, thresh2, thresh3, thresh4, thresh5]
-    result = np.hstack((images))
-    cv2.imshow("Result", result)
-    cv2.imwrite("processedcombined.jpg", result)  # 保存结果
-
-
-
-#图像平滑处理
-def ignore_waves(img_path):
-    
-    img=cv2.imread(img_path)
-    #均值滤波
-    blur1=cv2.blur(img,(3,3))   
-
-    #高斯滤波
-    Gauss=cv2.GaussianBlur(img,(3,3),1)
-    #中值滤波
-    median=cv2.medianBlur(img,3)
-
-    #结果展示
-    result=np.nstack((img,blur1,Gauss,median))  ##vstack就是竖着拼接，hstack就是横着拼接
-    
-    cv2.imshow("Result", result)
-    cv2.imwrite("ignore_waves.jpg", result)  # 保存结果
-
-
-
-#腐蚀
-def erode_img(img_path):
-    img=cv2.imread(img_path)
-    kernel=np.ones((5,5),np.uint8)
-    erosion=cv2.erode(img,kernel,iterations=1)
-    cv2.imwrite("erosion.jpg", erosion)  # 保存结果
-    reslut=np.hstack((img,erosion))
-    cv2.imwrite("eroded.jpg", reslut)  # 保存结果
-
-
-
-#膨胀
-def dilate_img(img_path):
-    img=cv2.imread(img_path)
-    kernel=np.ones((5,5),np.uint8)
-    dilation=cv2.dilate(img,kernel,iterations=1)
-    reslut=np.hstack((img,dilation))
-    cv2.imshow("Result", reslut)
-    cv2.imwrite("dilated.jpg", reslut)  # 保存结果
-
-
-
-#开运算和闭运算
-def open_close_img(img_path):
-    img=cv2.imread(img_path)
-    kernel=np.ones((5,5),np.uint8)
-    kernel2=np.ones((3,3),np.uint8)
-    opening=cv2.morphologyEx(img,cv2.MORPH_OPEN,kernel)   #先腐蚀再膨胀
-    closing=cv2.morphologyEx(img,cv2.MORPH_CLOSE,kernel2)   #先膨胀再腐蚀
-    reslut=np.hstack((img,opening,closing))
-    cv2.imshow("Result", reslut)
-    cv2.imwrite("open_close.jpg", reslut)  # 保存结果
-
-#梯度运算  膨胀-腐蚀
-def gradient_img(img_path):
-    img=cv2.imread(img_path)
-    kernel=np.ones((10,10),np.uint8)
-    dilate_img=cv2.dilate(img,kernel,iterations=10)
-    erode_img=cv2.erode(img,kernel,iterations=10)
-    gradient=cv2.morphologyEx(img,cv2.MORPH_GRADIENT,kernel)
-
-    plt.subplot(1,2,1),plt.imshow(img,cmap='gray')
-    plt.title('Original Image'), plt.xticks([]), plt.yticks([])
-
-    plt.subplot(1,2,2),plt.imshow(gradient,cmap='gray')
-    plt.title('Gradient Image'), plt.xticks([]), plt.yticks([])
-    
-    plt.show()
-    cv2.imwrite("gradient.jpg", gradient)  # 保存结果
-
-#礼帽和黑帽            礼帽：原始-开运算  黑帽：闭运算-原始   开运算：先腐蚀再膨胀  闭运算：先膨胀再腐蚀
-def tophat_blackhat_img(img_path):
-    img=cv2.imread(img_path)
-    kernel=np.ones((5,5),np.uint8)
-    tophat=cv2.morphologyEx(img,cv2.MORPH_TOPHAT,kernel)
-    blackhat=cv2.morphologyEx(img,cv2.MORPH_BLACKHAT,kernel)
-    reslut=np.hstack((img,tophat,blackhat))
-    
-    plt.subplot(1,3,1),plt.imshow(img,cmap='gray')
-    plt.title('Original Image'), plt.xticks([]), plt.yticks([])
-
-    plt.subplot(1,3,2),plt.imshow(tophat,cmap='gray')
-    plt.title('Tophat Image'), plt.xticks([]), plt.yticks([])
-
-    plt.subplot(1,3,3),plt.imshow(blackhat,cmap='gray')
-    plt.title('Blackhat Image'), plt.xticks([]), plt.yticks([])
-    
-    plt.show()
-
-    
-if __name__ == "__main__":
-    tophat_blackhat_img(r"5.jpg")
